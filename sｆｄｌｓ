@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>やることリスト管理</title>
+</head>
+<body>
+  <h2>やること登録フォーム</h2>
+  <form id="taskForm">
+    <input type="text" id="taskInput" placeholder="課題を入力" required />
+    <button type="submit">追加</button>
+  </form>
+
+  <h2>登録された課題一覧</h2>
+  <ul id="taskList"></ul>
+
+  <script>
+    // ローカルストレージからデータを読み込み
+    const taskList = document.getElementById("taskList");
+    let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+
+    function renderTasks() {
+      taskList.innerHTML = "";
+      tasks.forEach((t, i) => {
+        const li = document.createElement("li");
+        li.textContent = `${i + 1}. ${t.task} （${t.createdAt}）`;
+        taskList.appendChild(li);
+      });
+    }
+
+    document.getElementById("taskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const taskInput = document.getElementById("taskInput");
+      const newTask = { task: taskInput.value, createdAt: new Date().toLocaleString() };
+      tasks.push(newTask);
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+      taskInput.value = "";
+      renderTasks();
+    });
+
+    // 初期表示
+    renderTasks();
+  </script>
+</body>
+</html>
