@@ -1,0 +1,75 @@
+require('dotenv').config();
+const express = require('express');
+const bodyParser = require('body-parser');
+const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
+const { Client, middleware } = require('@line/bot-sdk');
+
+
+const app = express();
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+
+// ---- 環境変数 ----
+const PORT = process.env.PORT || 3000;
+const CHANNEL_SECRET = process.env.CHANNEL_SECRET;
+const CHANNEL_ACCESS_TOKEN = process.env.CHANNEL_ACCESS_TOKEN;
+const PUBLIC_URL = process.env.PUBLIC_URL || `http://localhost:${PORT}`;
+
+
+// ---- LINE client ----
+const lineClient = new Client({ channelAccessToken: CHANNEL_ACCESS_TOKEN });
+
+
+// ---- DB 初期化 ----
+const DB_FILE = path.join(__dirname, 'db.sqlite');
+const db = new sqlite3.Database(DB_FILE);
+
+
+db.serialize(() => {
+db.run(`CREATE TABLE IF NOT EXISTS requests (
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+name TEXT,
+items TEXT,
+created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+)`);
+});
+
+
+// ---- LINE Webhook ----
+app.post('/webhook', middleware({ channelSecret: CHANNEL_SECRET }), (req, res) => {
+const events = req.body.events;
+Promise.all(events.map(handleEvent))
+.then(() => res.sendStatus(200))
+.catch((err) => {
+console.error(err);
+res.sendStatus(500);
+});
+});
+
+
+async function handleEvent(event) {
+if (event.type === 'message' && event.message.type === 'text') {
+const replyToken = event.replyToken;
+const text = event.message.text;
+
+
+if (text.includes('買い物')) {
+await lineClient.replyMessage(replyToken, {
+type: 'text',
+text: `買い物依頼フォームはこちらから登録できます：\n${PUBLIC_URL}/form`
+});
+} else {
+await lineClient.replyMessage(replyToken, {
+type: 'text',
+text: '「買い物」と送ると買い物依頼フォームのURLを送ります。'
+});
+}
+}
+}
+
+
+// ---- HTML (フォーム) ----
+app.get('/form', (req, res) => {
+});
